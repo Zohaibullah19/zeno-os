@@ -1,0 +1,63 @@
+# ZENO OS — Roadmap
+
+Each phase gates on its acceptance criteria: clean build, QEMU boot,
+functional tests, documentation update. A phase is not "done" because
+code exists; it is done when the tests pass.
+
+## Phase 0 — Research and planning ✅
+PRD, SRS, SDD, architecture, threat model, research plan, ADRs.
+
+## Phase 1 — Bootable minimal kernel ✅ (current milestone)
+GRUB/Multiboot2 boot, long-mode entry, serial + framebuffer consoles,
+GDT/IDT with exception diagnostics, CPUID, memory-map report,
+automated QEMU smoke and exception tests.
+Acceptance: serial log contains `ZENO OS Kernel` and
+`System initialization successful.` with no panic.
+
+## Phase 2 — Memory and interrupts
+PIT/APIC timer interrupt with tick counter; physical frame allocator
+(bitmap) from the boot memory map; virtual memory manager (map/unmap,
+flags, TLB invalidation); kernel heap with alignment and invalid-free
+detection in debug builds. Allocator unit + integration tests.
+
+## Phase 3 — Multitasking and scheduling
+Kernel threads, context switching, round-robin scheduler driven by the
+timer, synchronization primitives, thread termination, scheduler
+diagnostics. Acceptance: at least two kernel threads interleaving
+under preemption in a scheduling trace test.
+
+## Phase 4 — User mode and system calls
+Ring-3 processes with separate address spaces, versioned syscall ABI,
+user-pointer validation, ELF loader with bounds checking, basic IPC.
+
+## Phase 5 — Storage and filesystem
+VFS abstraction, read-only initial RAM filesystem, file descriptors,
+directory traversal. Persistent storage only on explicit virtual disks.
+
+## Phase 6 — Shell and core utilities
+Native shell: help, clear, echo, ls, cd, cat, mkdir, ps, kill, uptime,
+memory, sysinfo, reboot, shutdown — each only when its kernel
+dependency exists.
+
+## Phase 7 — Device drivers
+PS/2 keyboard/mouse, framebuffer graphics primitives, PCI discovery,
+virtio disk/network. QEMU virtual devices first.
+
+## Phase 8 — Graphical desktop environment
+Boot splash, login, desktop, taskbar, launcher, window manager, file
+explorer, terminal, settings, text editor, system monitor,
+notifications, wallpapers. Design system in docs/DESIGN.md.
+
+## Phase 9 — Networking
+Ethernet, ARP, IPv4, ICMP, UDP, TCP, DNS, DHCP, basic HTTP client,
+tested on QEMU user networking.
+
+## Phase 10 — Security and stability
+Permission model, syscall validation hardening, W^X, stack protection,
+resource limits, secure logging, fault isolation, authentication.
+No production-grade security claims without independent review.
+
+## Phase 11 — Advanced and research features
+AI-assisted diagnostics and crash analysis in user space, adaptive /
+energy-aware scheduling experiments with recorded baselines, anomaly
+detection, capability-based security research. See docs/RESEARCH.md.
