@@ -25,7 +25,7 @@ int  console_width(void);
 int  console_height(void);
 
 /* Scrolling log area used by kprintf after the boot banner. */
-void console_log_init(int x, int y, int scale);
+void console_log_init(int x, int y, int scale, uint32_t bg_rgb);
 void console_log_putc(char c, uint32_t rgb);
 void console_log_set_color(uint32_t rgb);
 

@@ -37,6 +37,8 @@ typedef struct {
     zeno_framebuffer_t   framebuffer;
     zeno_mem_region_t    mem_regions[ZENO_MAX_MEM_REGIONS];
     size_t               mem_region_count;
+    uint64_t             boot_info_addr; /* boot structure itself, */
+    uint64_t             boot_info_size; /* reserved by the PMM    */
     uint64_t             usable_ram_bytes;
     uint64_t             total_ram_bytes;
 } zeno_boot_info_t;
