@@ -5,6 +5,12 @@
 #include <zeno/printk.h>
 #include <zeno/cpu.h>
 #include <zeno/gdt_idt.h>
+#include <zeno/irq.h>
+#include <zeno/timer.h>
+#include <zeno/pmm.h>
+#include <zeno/vmm.h>
+#include <zeno/heap.h>
+#include <zeno/selftest.h>
 #include <zeno/panic.h>
 #include <zeno/io.h>
 #include <stdint.h>
@@ -25,10 +31,10 @@ static void draw_banner(void) {
                       "Custom x86-64 operating system",
                       ZENO_COLOR_DIM, 2);
     console_draw_text(48, 172,
-                      "Phase 1: bootable kernel milestone",
+                      "Phase 2: memory + timer interrupts",
                       ZENO_COLOR_ACCENT, 2);
     console_fill_rect(32, 216, w - 64, h - 248, ZENO_COLOR_PANEL);
-    console_log_init(48, 232, 2);
+    console_log_init(48, 232, 2, ZENO_COLOR_PANEL);
 }
 
 void kmain(uint32_t mb2_magic, uint32_t mb2_info_addr) {
@@ -59,7 +65,7 @@ void kmain(uint32_t mb2_magic, uint32_t mb2_info_addr) {
     gdt_init();
     kprintf("[ARCH] GDT loaded (kernel code/data segments)\n");
     idt_init();
-    kprintf("[ARCH] IDT loaded (32 CPU exception vectors)\n");
+    kprintf("[ARCH] IDT loaded (32 exceptions + 16 IRQ vectors)\n");
 
     zeno_cpu_info_t cpu;
     cpu_detect(&cpu);
@@ -77,6 +83,17 @@ void kmain(uint32_t mb2_magic, uint32_t mb2_info_addr) {
             (uint64_t)boot.mem_region_count,
             boot.usable_ram_bytes / (1024 * 1024));
 
+    /* Phase 2: memory management, then interrupts + timer. */
+    pmm_init(&boot);
+    vmm_init();
+    heap_init();
+    irq_init();
+    timer_init(100);
+    __asm__ volatile ("sti");
+    kprintf("[IRQ] Interrupts enabled\n");
+
+    selftest_run_phase2();
+
 #ifdef ZENO_TEST_EXCEPTION
     /* Test build only (make test-exception): prove the IDT path works
      * by deliberately raising a breakpoint exception. */
@@ -85,10 +102,20 @@ void kmain(uint32_t mb2_magic, uint32_t mb2_info_addr) {
 #endif
 
     kprintf_color(ZENO_COLOR_OK, "System initialization successful.\n");
-    kprintf("[BOOT] Phase 1 milestone reached. Halting CPU.\n");
-    kprintf("[BOOT] Next: timer, memory manager, scheduler "
-            "(Phases 2-3).\n");
+    kprintf("[BOOT] Phase 2 milestone reached: PMM + VMM + heap + "
+            "timer live.\n");
+    kprintf("[BOOT] Next: kernel threads + scheduler (Phase 3).\n");
 
-    for (;;)
-        cpu_halt();
+    /* Idle loop: prove the timer keeps running after init by
+     * reporting uptime once per second. */
+    uint64_t last_reported_second = 0;
+    for (;;) {
+        __asm__ volatile ("hlt");
+        uint64_t second = timer_uptime_ms() / 1000;
+        if (second != last_reported_second) {
+            last_reported_second = second;
+            kprintf("[TIMER] uptime %lu s, ticks=%lu\n",
+                    second, timer_ticks());
+        }
+    }
 }

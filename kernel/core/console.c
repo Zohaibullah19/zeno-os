@@ -7,6 +7,7 @@ static bool fb_ok = false;
 
 static int log_x0, log_y0, log_scale;
 static int log_col, log_row;
+static uint32_t log_bg = ZENO_COLOR_PANEL;
 static uint32_t log_color = ZENO_COLOR_TEXT;
 
 static uint32_t pack_color(uint32_t rgb) {
@@ -90,12 +91,33 @@ void console_draw_text(int x, int y, const char *s, uint32_t rgb, int scale) {
     }
 }
 
-void console_log_init(int x, int y, int scale) {
+void console_log_init(int x, int y, int scale, uint32_t bg_rgb) {
     log_x0 = x;
     log_y0 = y;
     log_scale = scale;
+    log_bg = bg_rgb;
     log_col = 0;
     log_row = 0;
+}
+
+/* Scroll the log area up by one text line (pixel copy) and clear the
+ * bottom line. Phase 2 boot output is longer than one screen. */
+static void console_log_scroll(int char_h, int max_row) {
+    int width = (int)fb.width - log_x0 - 32;
+    int height = max_row * char_h;
+    if (fb.bpp == 32) {
+        for (int y = 0; y < height - char_h; y++) {
+            uint32_t *dst = (uint32_t *)((uint8_t *)(uintptr_t)fb.address +
+                            (size_t)(log_y0 + y) * fb.pitch) + log_x0;
+            uint32_t *src = (uint32_t *)((uint8_t *)(uintptr_t)fb.address +
+                            (size_t)(log_y0 + y + char_h) * fb.pitch) +
+                            log_x0;
+            for (int x = 0; x < width; x++)
+                dst[x] = src[x];
+        }
+    }
+    console_fill_rect(log_x0, log_y0 + height - char_h, width, char_h,
+                      log_bg);
 }
 
 void console_log_set_color(uint32_t rgb) { log_color = rgb; }
@@ -104,12 +126,16 @@ void console_log_putc(char c, uint32_t rgb) {
     if (!fb_ok) return;
     int char_w = 8 * log_scale;
     int char_h = 16 * log_scale;
-    int max_col = ((int)fb.width - log_x0 - 16) / char_w;
+    int max_col = ((int)fb.width - 32 - log_x0) / char_w;
     int max_row = ((int)fb.height - log_y0 - 16) / char_h;
 
     if (c == '\n') {
         log_col = 0;
         log_row++;
+        if (log_row >= max_row) {
+            console_log_scroll(char_h, max_row);
+            log_row = max_row - 1;
+        }
         return;
     }
     if (c == '\r')
@@ -117,9 +143,11 @@ void console_log_putc(char c, uint32_t rgb) {
     if (log_col >= max_col) {
         log_col = 0;
         log_row++;
+        if (log_row >= max_row) {
+            console_log_scroll(char_h, max_row);
+            log_row = max_row - 1;
+        }
     }
-    if (log_row >= max_row)
-        return; /* Phase 1: stop at the bottom instead of scrolling */
     draw_glyph(log_x0 + log_col * char_w, log_y0 + log_row * char_h,
                c, rgb, log_scale);
     log_col++;
