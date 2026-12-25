@@ -3,10 +3,12 @@
 A custom, bootable x86-64 operating system built from scratch —
 freestanding C and assembly, no hosted libc, tested in QEMU.
 
-> **Status: Phase 1 milestone.** ZENO OS boots via GRUB (Multiboot2),
+> **Status: Phase 2 milestone.** ZENO OS boots via GRUB (Multiboot2),
 > initializes serial + framebuffer consoles, installs its own GDT/IDT,
-> reports CPU and memory-map information, and halts cleanly. There is
-> no scheduler, filesystem, shell, or desktop yet — see
+> manages physical and virtual memory with a kernel heap, and runs a
+> 100 Hz timer interrupt with a monotonic tick counter — all verified
+> by boot self-tests in QEMU. There is no scheduler, filesystem,
+> shell, or desktop yet — see
 > [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for exactly what
 > is implemented, partial, planned, and untested.
 
@@ -36,13 +38,17 @@ Expected serial output includes:
 ZENO OS Kernel
 [BOOT] Bootloader: GRUB ... (Multiboot2)
 [ARCH] GDT loaded (kernel code/data segments)
-[ARCH] IDT loaded (32 CPU exception vectors)
-[CPU] Vendor: ...
-[MEM] Memory map: ... usable RAM ... MiB
+[ARCH] IDT loaded (32 exceptions + 16 IRQ vectors)
+[MM] PMM: 65406 frames total, 65116 free (254 MiB), 290 reserved
+[MM] VMM: own page tables, 4 GiB identity (2 MiB pages), NX enabled
+[MM] Heap: 256 KiB at 0x194000 (free-list, 16 B alignment)
+[TIMER] PIT IRQ0 at 100 Hz (divisor 11931), ticks running
+[TEST] Phase 2 self-tests: 42/42 checks passed
 System initialization successful.
+[TIMER] uptime 1 s, ticks=100
 ```
 
-## What is implemented (Phase 1)
+## What is implemented (Phases 1-2)
 
 - Multiboot2 entry stub: 32-bit protected mode → identity-mapped
   paging (4 GiB, 2 MiB pages) → 64-bit long mode
@@ -55,6 +61,21 @@ System initialization successful.
 - CPUID detection: vendor, brand string, family/model/stepping,
   SSE2/AVX/NX/hypervisor flags
 - Boot memory-map parsing and usable-RAM reporting
+- **Bitmap physical frame allocator** initialized from the boot memory
+  map, excluding the first MiB, kernel image, boot structure and
+  framebuffer; aligned alloc/free (single + contiguous) with
+  accounting and double-free rejection
+- **Virtual memory manager**: own page tables, 4 GiB identity map
+  (2 MiB pages), 4 KiB map/unmap with write/user/NX/no-cache flags,
+  large-page splitting, TLB invalidation via `invlpg`
+- **Kernel heap**: 256 KiB free-list allocator with splitting,
+  coalescing, 16 B default alignment, `kmalloc_aligned`, `kcalloc`,
+  `krealloc`, and invalid/double-free detection (magic + canary)
+- **Interrupts**: 8259 PIC remapped to vectors 32-47, IRQ dispatch
+  with EOI handling, PIT timer at 100 Hz driving a monotonic tick
+  counter (see ADR-0003 for the PIC-vs-APIC decision)
+- **Boot self-tests**: 42 checks over PMM/VMM/heap/timer run on every
+  boot; any failure panics instead of booting a broken kernel
 - Automated QEMU smoke test + deliberate-exception fault-injection test
 
 ## Roadmap
@@ -62,8 +83,8 @@ System initialization successful.
 | Phase | Goal |
 |-------|------|
 | 0 | Research & planning documents (PRD/SRS/SDD, architecture, threat model) |
-| 1 | **Bootable minimal kernel (current)** |
-| 2 | Memory management (PMM/VMM/heap), timer interrupts |
+| 1 | Bootable minimal kernel |
+| 2 | **Memory management (PMM/VMM/heap), timer interrupts (current)** |
 | 3 | Kernel threads + round-robin scheduler |
 | 4 | Ring-3 user mode, system calls, ELF loading |
 | 5 | VFS, RAM filesystem, file descriptors |
@@ -83,13 +104,15 @@ Full detail: [ROADMAP.md](ROADMAP.md) ·
 ```text
 boot/                 GRUB configuration
 kernel/
-  arch/x86_64/        entry stub, exception stubs, GDT/IDT, CPUID, MB2 adapter
-  core/               main, serial, console, printk, panic, string helpers
+  arch/x86_64/        entry stub, exception/IRQ stubs, GDT/IDT, CPUID,
+                      MB2 adapter, PIC, PIT timer, VMM
+  core/               main, serial, console, printk, panic, string, self-tests
+  mm/                 physical frame allocator, kernel heap
   include/zeno/       kernel headers
 docs/                 PRD, SRS, SDD, architecture, ADRs, design, toolchain
 tests/                QEMU smoke + exception tests
 scripts/              font generation and helper scripts
-userspace/ desktop/   reserved for later phases (empty in Phase 1)
+userspace/ desktop/   reserved for later phases (empty so far)
 ```
 
 ## Safety rules

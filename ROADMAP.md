@@ -7,18 +7,24 @@ code exists; it is done when the tests pass.
 ## Phase 0 — Research and planning ✅
 PRD, SRS, SDD, architecture, threat model, research plan, ADRs.
 
-## Phase 1 — Bootable minimal kernel ✅ (current milestone)
+## Phase 1 — Bootable minimal kernel ✅
 GRUB/Multiboot2 boot, long-mode entry, serial + framebuffer consoles,
 GDT/IDT with exception diagnostics, CPUID, memory-map report,
 automated QEMU smoke and exception tests.
 Acceptance: serial log contains `ZENO OS Kernel` and
 `System initialization successful.` with no panic.
 
-## Phase 2 — Memory and interrupts
-PIT/APIC timer interrupt with tick counter; physical frame allocator
-(bitmap) from the boot memory map; virtual memory manager (map/unmap,
-flags, TLB invalidation); kernel heap with alignment and invalid-free
-detection in debug builds. Allocator unit + integration tests.
+## Phase 2 — Memory and interrupts ✅ (current milestone, 2026-12-25)
+PIT timer interrupt (100 Hz, IRQ0 via remapped 8259 PIC — ADR-0003)
+with monotonic tick counter and IRQ dispatch/EOI; bitmap physical
+frame allocator from the boot memory map with reserved-region
+exclusion and accounting; virtual memory manager (own page tables,
+4 GiB identity map, 4 KiB map/unmap with flags, large-page splitting,
+TLB invalidation); free-list kernel heap with alignment, coalescing
+and invalid/double-free detection. Acceptance met: 42/42 boot
+self-test checks pass in QEMU, smoke test asserts the Phase 2
+markers, exception test still passes, clean `-Wall -Wextra -Werror`
+build.
 
 ## Phase 3 — Multitasking and scheduling
 Kernel threads, context switching, round-robin scheduler driven by the

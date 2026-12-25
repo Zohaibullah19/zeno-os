@@ -1,6 +1,6 @@
 # ZENO OS — Implementation Status
 
-Last updated: 2026-12-24 (Phase 1 milestone)
+Last updated: 2026-12-25 (Phase 2 milestone)
 
 Honest status legend: **Implemented** = built and verified in QEMU.
 **Partial** = works with stated limits. **Planned** = designed, not
@@ -34,8 +34,8 @@ coded. **Untested** = coded but not yet verified.
 | CPUID vendor/brand/features | Implemented | Boot log |
 | Memory-map parsing, usable RAM report | Implemented | Boot log |
 | Automated QEMU smoke test | Implemented | `make test` |
-| Timer interrupts | Planned | Phase 2 |
-| Physical/virtual memory managers, heap | Planned | Phase 2 |
+| Timer interrupts | Implemented (Phase 2) | Boot log + tick self-test |
+| Physical/virtual memory managers, heap | Implemented (Phase 2) | Boot self-tests 42/42 |
 | Kernel threads, scheduler | Planned | Phase 3 |
 | User mode, syscalls, ELF loader | Planned | Phase 4 |
 | Filesystem, shell | Planned | Phases 5-6 |
@@ -43,12 +43,35 @@ coded. **Untested** = coded but not yet verified.
 | Desktop environment | Planned | Phase 8 |
 | Networking | Planned | Phase 9 |
 
-## Known limitations (Phase 1)
+## Phase 2 — Memory and interrupts (2026-12-25)
 
-- Identity-mapped memory (VA == PA); no higher-half kernel layout yet.
-- No interrupt handling beyond CPU exceptions; hardware IRQs are not
-  unmasked and the timer is not initialized.
-- Framebuffer log does not scroll; output stops at the bottom.
+| Feature | Status | Verification |
+|---------|--------|--------------|
+| Bitmap PMM from boot memory map, reserved regions excluded | Implemented | Boot log (65,406 frames, 254 MiB free) + self-test |
+| Frame alloc/free (single + contiguous), alignment, accounting | Implemented | Self-test checks incl. double-free rejection |
+| VMM: own page tables, 4 GiB identity map (2 MiB pages) | Implemented | Boot log; CR3 switched at init |
+| VMM 4 KiB map/unmap, permission flags, large-page split, TLB `invlpg` | Implemented | Self-test: write via virt visible via phys, NX flag, unmap |
+| Kernel heap 256 KiB: free-list, split/coalesce, alignment | Implemented | Self-test incl. 200 KiB post-coalesce alloc |
+| Heap invalid/double-free detection (magic + canary) | Implemented | Self-test: 2 invalid frees rejected and counted |
+| 8259 PIC remap (vectors 32-47), IRQ dispatch, EOI | Implemented | Boot log; ADR-0003 records PIC-vs-APIC choice |
+| PIT timer 100 Hz IRQ0, monotonic tick counter, uptime | Implemented | Self-test ticks advance; 1 Hz uptime lines |
+| Boot self-tests (42 checks, panic on failure) | Implemented | `[TEST] Phase 2 self-tests: 42/42 checks passed` |
+| Framebuffer log scrolling | Implemented | Boot screenshot/video |
+| APIC/IOAPIC, MSI, SMP | Planned | Later phases (ADR-0003 migration path) |
+| Higher-half kernel, per-process address spaces | Planned | Phase 4 |
+| Kernel threads, scheduler | Planned | Phase 3 |
+
+## Known limitations (Phase 2)
+
+- Identity-mapped memory (VA == PA) for the first 4 GiB; no
+  higher-half kernel layout or per-process tables yet. The identity
+  region is writable+executable (W^X is Phase 10).
+- PMM manages only frames below 4 GiB (the identity-mapped range);
+  RAM above 4 GiB is ignored for now.
+- Legacy PIC + PIT only: 15 IRQ lines, 10 ms tick granularity, no
+  MSI/SMP. APIC migration is planned and documented in ADR-0003.
+- Heap is a fixed 256 KiB region; it does not grow on demand yet.
 - Exception handler halts; there is no recovery path yet.
-- Tested on QEMU q35 with 256 MiB RAM; real-hardware boot is untested
-  and not a Phase 1 goal.
+- Single CPU; no locking (interrupt handlers only touch the tick
+  counter and handler table).
+- Tested on QEMU q35 with 256 MiB RAM; real-hardware boot is untested.

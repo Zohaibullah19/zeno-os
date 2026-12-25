@@ -30,14 +30,21 @@ C_SOURCES := \
     kernel/core/printk.c \
     kernel/core/panic.c \
     kernel/core/string.c \
+    kernel/core/selftest.c \
+    kernel/mm/pmm.c \
+    kernel/mm/heap.c \
     kernel/arch/x86_64/boot_mb2.c \
     kernel/arch/x86_64/cpu.c \
     kernel/arch/x86_64/gdt.c \
-    kernel/arch/x86_64/idt.c
+    kernel/arch/x86_64/idt.c \
+    kernel/arch/x86_64/irq.c \
+    kernel/arch/x86_64/timer.c \
+    kernel/arch/x86_64/vmm.c
 
 ASM_SOURCES := \
     kernel/arch/x86_64/entry.S \
-    kernel/arch/x86_64/exceptions.S
+    kernel/arch/x86_64/exceptions.S \
+    kernel/arch/x86_64/irq_stubs.S
 
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) \
            $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
@@ -75,7 +82,7 @@ run: iso
 	$(QEMU) $(QEMU_FLAGS)
 
 # Automated smoke test: boot in QEMU, capture serial output, assert the
-# Phase 1 milestone lines and the absence of a panic.
+# Phase 2 milestone lines and the absence of a panic.
 test: iso
 	./tests/qemu-smoke-test.sh $(ISO)
 
