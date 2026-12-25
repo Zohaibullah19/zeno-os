@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # ZENO OS QEMU smoke test.
 # Boots the ISO headlessly, captures COM1 serial output, and asserts
-# the Phase 1 milestone markers. The kernel halts after init, so QEMU
-# is stopped by timeout once the expected output has had time to print.
+# the Phase 2 milestone markers (PMM/VMM/heap/timer + self-tests).
+# The kernel idles with a 1 Hz uptime report after init, so QEMU is
+# stopped by timeout once the expected output has had time to print.
 set -u
 
 ISO="${1:-build/zeno-os.iso}"
 LOG="$(mktemp /tmp/zeno-serial.XXXXXX.log)"
-TIMEOUT_SECONDS=20
+TIMEOUT_SECONDS=10
 
 if [ ! -f "$ISO" ]; then
     echo "FAIL: ISO not found: $ISO (run 'make iso' first)"
@@ -29,7 +30,18 @@ cat "$LOG"
 echo "-------------------------"
 
 fail=0
-for marker in "ZENO OS Kernel" "System initialization successful."; do
+for marker in "ZENO OS Kernel" \
+              "[MM] PMM:" \
+              "[MM] VMM:" \
+              "[MM] Heap:" \
+              "[TIMER] PIT IRQ0 at 100 Hz" \
+              "[TEST] PMM frame alloc/free/alignment/accounting: PASS" \
+              "[TEST] VMM map/unmap/flags/TLB/split: PASS" \
+              "[TEST] Heap alloc/realloc/align/coalesce/invalid-free: PASS" \
+              "[TEST] Timer ticks advancing:" \
+              "checks passed" \
+              "System initialization successful." \
+              "[TIMER] uptime"; do
     if grep -qF "$marker" "$LOG"; then
         echo "PASS: found marker: $marker"
     else
@@ -37,6 +49,13 @@ for marker in "ZENO OS Kernel" "System initialization successful."; do
         fail=1
     fi
 done
+
+if grep -qF "[TEST] FAIL" "$LOG"; then
+    echo "FAIL: a Phase 2 self-test check failed"
+    fail=1
+else
+    echo "PASS: no self-test failures"
+fi
 
 if grep -qF "[PANIC]" "$LOG"; then
     echo "FAIL: kernel panicked during boot"

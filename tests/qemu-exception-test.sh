@@ -7,7 +7,7 @@ set -u
 
 ISO="${1:-build/zeno-os.iso}"
 LOG="$(mktemp /tmp/zeno-exception.XXXXXX.log)"
-TIMEOUT_SECONDS=20
+TIMEOUT_SECONDS=10
 
 if [ ! -f "$ISO" ]; then
     echo "FAIL: ISO not found: $ISO"
