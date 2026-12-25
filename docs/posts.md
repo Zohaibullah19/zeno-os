@@ -51,3 +51,44 @@ serial par "System initialization successful." print hota hai, aur
 automated tests pass hain. Agla phase memory management, timer aur
 multitasking hai. Repo public hai lekin copy ki ijazat nahi
 (all rights reserved); LinkedIn post mein video aur repo link lagega.
+
+---
+
+# ZENO OS — LinkedIn post draft (Phase 2 milestone, 2026-12-25)
+
+> Attach `docs/zeno-os-phase2-demo.mp4`. Post in the evening window
+> (analytics: Fri 2026-12-25 ~8:00 PM PKT; inference from audience
+> location + Friday timing, not a LinkedIn-provided optimum).
+
+---
+
+Phase 2 of my own operating system is complete. 🖥️
+
+**ZENO OS** — a custom x86-64 OS I'm building from scratch in
+freestanding C and assembly — now manages its own memory and time:
+
+✅ Bitmap physical frame allocator built from the boot memory map
+   (254 MiB managed, reserved regions excluded, double-free rejected)
+✅ Virtual memory manager: own page tables, 4 KiB map/unmap with
+   permission flags, large-page splitting, TLB invalidation, NX
+✅ Kernel heap: free-list with coalescing, alignment, realloc, and
+   invalid/double-free detection
+✅ Hardware interrupts live: 8259 PIC remapped, IRQ dispatch with
+   EOI, and a 100 Hz PIT timer driving a monotonic tick counter
+✅ 42/42 boot self-test checks pass on every boot, and the automated
+   QEMU smoke test asserts every milestone line
+
+The boot log still ends with the line I want to see:
+"System initialization successful." — followed by uptime ticking
+every second.
+
+Honest limits: identity-mapped kernel, legacy PIC/PIT (APIC comes
+later), single CPU. Next phase: kernel threads and a round-robin
+scheduler.
+
+Repository: https://github.com/Zohaibullah19/zeno-os
+
+Follow along — I share each phase as it lands.
+
+#OperatingSystems #KernelDevelopment #SystemsProgramming #x86_64
+#QEMU #CProgramming #SoftwareEngineering #BuildInPublic
