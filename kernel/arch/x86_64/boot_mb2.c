@@ -62,6 +62,8 @@ bool mb2_parse(uint32_t magic, uint32_t info_addr, zeno_boot_info_t *out) {
 
     uint8_t *ptr = (uint8_t *)(uintptr_t)info_addr;
     uint32_t total_size = *(uint32_t *)ptr;
+    out->boot_info_addr = info_addr;
+    out->boot_info_size = total_size;
     uint8_t *end = ptr + total_size;
     ptr += 8; /* total_size + reserved */
 
