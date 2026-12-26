@@ -84,14 +84,14 @@ run: iso
 # Automated smoke test: boot in QEMU, capture serial output, assert the
 # Phase 2 milestone lines and the absence of a panic.
 test: iso
-	./tests/qemu-smoke-test.sh $(ISO)
+	bash ./tests/qemu-smoke-test.sh $(ISO)
 
 # Fault-injection test: rebuild with a deliberate breakpoint exception
 # and assert the IDT handler reports it instead of triple-faulting.
 test-exception:
 	$(MAKE) clean
 	$(MAKE) iso EXTRA_CFLAGS=-DZENO_TEST_EXCEPTION
-	./tests/qemu-exception-test.sh $(ISO)
+	bash ./tests/qemu-exception-test.sh $(ISO)
 	$(MAKE) clean
 	$(MAKE) iso
 
