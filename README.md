@@ -3,11 +3,12 @@
 A custom, bootable x86-64 operating system built from scratch —
 freestanding C and assembly, no hosted libc, tested in QEMU.
 
-> **Status: Phase 2 milestone.** ZENO OS boots via GRUB (Multiboot2),
+> **Status: Phase 3 milestone.** ZENO OS boots via GRUB (Multiboot2),
 > initializes serial + framebuffer consoles, installs its own GDT/IDT,
-> manages physical and virtual memory with a kernel heap, and runs a
-> 100 Hz timer interrupt with a monotonic tick counter — all verified
-> by boot self-tests in QEMU. There is no scheduler, filesystem,
+> manages physical and virtual memory with a kernel heap, runs a
+> 100 Hz timer interrupt, and now schedules preemptive kernel threads
+> round-robin with mutexes, semaphores, sleep and join — all verified
+> by boot self-tests in QEMU. There is no user mode, filesystem,
 > shell, or desktop yet — see
 > [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for exactly what
 > is implemented, partial, planned, and untested.
