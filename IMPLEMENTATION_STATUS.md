@@ -1,6 +1,6 @@
 # ZENO OS — Implementation Status
 
-Last updated: 2026-12-25 (Phase 2 milestone)
+Last updated: 2026-12-28 (Phase 3 milestone)
 
 Honest status legend: **Implemented** = built and verified in QEMU.
 **Partial** = works with stated limits. **Planned** = designed, not
@@ -36,7 +36,7 @@ coded. **Untested** = coded but not yet verified.
 | Automated QEMU smoke test | Implemented | `make test` |
 | Timer interrupts | Implemented (Phase 2) | Boot log + tick self-test |
 | Physical/virtual memory managers, heap | Implemented (Phase 2) | Boot self-tests 42/42 |
-| Kernel threads, scheduler | Planned | Phase 3 |
+| Kernel threads, scheduler | Implemented (Phase 3) | Boot trace + 8/8 self-tests |
 | User mode, syscalls, ELF loader | Planned | Phase 4 |
 | Filesystem, shell | Planned | Phases 5-6 |
 | Drivers beyond serial/framebuffer | Planned | Phase 7 |
@@ -59,9 +59,23 @@ coded. **Untested** = coded but not yet verified.
 | Framebuffer log scrolling | Implemented | Boot screenshot/video |
 | APIC/IOAPIC, MSI, SMP | Planned | Later phases (ADR-0003 migration path) |
 | Higher-half kernel, per-process address spaces | Planned | Phase 4 |
-| Kernel threads, scheduler | Planned | Phase 3 |
+| Kernel threads, scheduler | Implemented (Phase 3) | See Phase 3 table |
 
-## Known limitations (Phase 2)
+## Phase 3 — Multitasking and scheduling (2026-12-28)
+
+| Feature | Status | Verification |
+|---------|--------|--------------|
+| Kernel threads, 16 max, 16 KiB heap stacks, canary + high-water | Implemented | Boot trace; stack dump |
+| Preemptive round-robin, 50 ms quantum from PIT timer | Implemented | Two busy workers (no yields) interleave in trace |
+| Context switch on IRQ return path; yield via int 0x30 | Implemented | 1,100+ switches in boot demo (mutex test) |
+| Blocking mutex, FIFO wait queue | Implemented | 2x500 increments with yield in critical section = 1000 |
+| Counting semaphore, FIFO wait queue | Implemented | Producer/consumer 20 items, sums match |
+| Sleep/wake by timer, join with exit codes, idle thread | Implemented | 50-tick sleep elapsed 50; exit codes 10/11/7 |
+| Scheduler diagnostics (state/runtime/switches/stack) | Implemented | `[SCHED] Thread table` in boot log |
+| Priorities, priority inheritance, SMP | Planned | Phases 4/10 |
+| User-mode threads/processes | Planned | Phase 4 |
+
+## Known limitations (Phase 3)
 
 - Identity-mapped memory (VA == PA) for the first 4 GiB; no
   higher-half kernel layout or per-process tables yet. The identity
@@ -72,6 +86,9 @@ coded. **Untested** = coded but not yet verified.
   MSI/SMP. APIC migration is planned and documented in ADR-0003.
 - Heap is a fixed 256 KiB region; it does not grow on demand yet.
 - Exception handler halts; there is no recovery path yet.
-- Single CPU; no locking (interrupt handlers only touch the tick
-  counter and handler table).
+- Single CPU; scheduler tables use cli/sti critical sections, no
+  SMP locking. No thread priorities or priority inheritance yet.
+- `kprintf` masks interrupts for the duration of one call so thread
+  log lines stay atomic; very long prints delay timer IRQs.
+- Unjoined dead threads hold their table slot until joined.
 - Tested on QEMU q35 with 256 MiB RAM; real-hardware boot is untested.

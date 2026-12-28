@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.0] - 2026-12-28 — Phase 3 kernel threads + scheduler milestone
+
+### Added
+- Kernel threads (`kernel/sched/thread.c`): up to 16 ring-0 threads
+  with 16 KiB heap-allocated stacks, bottom canary checked on reap,
+  stack high-water diagnostics, exit codes and blocking `thread_join`.
+- Preemptive round-robin scheduler: 50 ms quantum expired by the
+  100 Hz PIT timer; context switches happen on the interrupt return
+  path (`irq_dispatch` returns the stack pointer to resume), and
+  cooperative `thread_yield()` enters the same path via software
+  interrupt 0x30. Design recorded in ADR-0004.
+- Synchronization: blocking mutex and counting semaphore with FIFO
+  wait queues, timer-driven `thread_sleep_ticks`, idle thread.
+- Phase 3 boot self-tests (8 checks): two busy workers interleaved
+  by preemption alone, mutex counter exact under forced contention,
+  semaphore producer/consumer, sleep/wake timing; thread-table
+  diagnostics dump. Smoke test asserts the Phase 3 markers.
+
+### Changed
+- `kprintf` masks interrupts for one call so log lines from
+  concurrent threads never interleave.
+- Boot banner/docs updated to the Phase 3 milestone; smoke-test
+  timeout raised to 25 s (scheduler demo runs ~2.5 s of guest time).
+
+### Notes
+- Single CPU, no priorities/priority inheritance yet; identity
+  mapping and legacy PIC/PIT limits from Phase 2 still apply.
+
 ## [0.2.0] - 2026-12-25 — Phase 2 memory + interrupts milestone
 
 ### Added

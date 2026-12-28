@@ -44,11 +44,15 @@ ZENO OS Kernel
 [MM] Heap: 256 KiB at 0x194000 (free-list, 16 B alignment)
 [TIMER] PIT IRQ0 at 100 Hz (divisor 11931), ticks running
 [TEST] Phase 2 self-tests: 42/42 checks passed
+[SCHED] Round-robin scheduler ready: quantum 5 ticks (50 ms), ...
+[SCHED] worker-A progress=...   (interleaved with worker-B by
+[SCHED] worker-B progress=...    timer preemption, no yields)
+[TEST] Phase 3 self-tests: 8/8 checks passed
 System initialization successful.
 [TIMER] uptime 1 s, ticks=100
 ```
 
-## What is implemented (Phases 1-2)
+## What is implemented (Phases 1-3)
 
 - Multiboot2 entry stub: 32-bit protected mode → identity-mapped
   paging (4 GiB, 2 MiB pages) → 64-bit long mode
@@ -76,6 +80,17 @@ System initialization successful.
   counter (see ADR-0003 for the PIC-vs-APIC decision)
 - **Boot self-tests**: 42 checks over PMM/VMM/heap/timer run on every
   boot; any failure panics instead of booting a broken kernel
+- **Kernel threads + preemptive round-robin scheduler**: up to 16
+  ring-0 threads with 16 KiB heap stacks (canary + high-water
+  diagnostics), 50 ms quantum expired by the PIT timer, context
+  switches on the interrupt return path, cooperative `thread_yield`
+  via software interrupt 0x30 through the same switch path
+- **Synchronization**: blocking mutex and counting semaphore with
+  FIFO wait queues, timer-driven `thread_sleep_ticks`, `thread_join`
+  with exit codes, idle thread, scheduler thread-table diagnostics
+- **Phase 3 self-tests**: 8 checks — two busy workers interleaved by
+  preemption alone, mutex counter exact under forced contention
+  (2x500), semaphore producer/consumer, sleep/wake timing
 - Automated QEMU smoke test + deliberate-exception fault-injection test
 
 ## Roadmap
@@ -84,8 +99,8 @@ System initialization successful.
 |-------|------|
 | 0 | Research & planning documents (PRD/SRS/SDD, architecture, threat model) |
 | 1 | Bootable minimal kernel |
-| 2 | **Memory management (PMM/VMM/heap), timer interrupts (current)** |
-| 3 | Kernel threads + round-robin scheduler |
+| 2 | Memory management (PMM/VMM/heap), timer interrupts |
+| 3 | **Kernel threads + round-robin scheduler (current)** |
 | 4 | Ring-3 user mode, system calls, ELF loading |
 | 5 | VFS, RAM filesystem, file descriptors |
 | 6 | Native shell + core utilities |
@@ -108,6 +123,7 @@ kernel/
                       MB2 adapter, PIC, PIT timer, VMM
   core/               main, serial, console, printk, panic, string, self-tests
   mm/                 physical frame allocator, kernel heap
+  sched/              kernel threads, scheduler, mutex/semaphore
   include/zeno/       kernel headers
 docs/                 PRD, SRS, SDD, architecture, ADRs, design, toolchain
 tests/                QEMU smoke + exception tests

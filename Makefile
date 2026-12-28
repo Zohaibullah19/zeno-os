@@ -31,6 +31,7 @@ C_SOURCES := \
     kernel/core/panic.c \
     kernel/core/string.c \
     kernel/core/selftest.c \
+    kernel/sched/thread.c \
     kernel/mm/pmm.c \
     kernel/mm/heap.c \
     kernel/arch/x86_64/boot_mb2.c \
@@ -82,7 +83,7 @@ run: iso
 	$(QEMU) $(QEMU_FLAGS)
 
 # Automated smoke test: boot in QEMU, capture serial output, assert the
-# Phase 2 milestone lines and the absence of a panic.
+# Phase 3 milestone lines and the absence of a panic.
 test: iso
 	bash ./tests/qemu-smoke-test.sh $(ISO)
 

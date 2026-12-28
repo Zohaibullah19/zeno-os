@@ -14,7 +14,7 @@ automated QEMU smoke and exception tests.
 Acceptance: serial log contains `ZENO OS Kernel` and
 `System initialization successful.` with no panic.
 
-## Phase 2 — Memory and interrupts ✅ (current milestone, 2026-12-25)
+## Phase 2 — Memory and interrupts ✅ (2026-12-25)
 PIT timer interrupt (100 Hz, IRQ0 via remapped 8259 PIC — ADR-0003)
 with monotonic tick counter and IRQ dispatch/EOI; bitmap physical
 frame allocator from the boot memory map with reserved-region
@@ -26,11 +26,18 @@ self-test checks pass in QEMU, smoke test asserts the Phase 2
 markers, exception test still passes, clean `-Wall -Wextra -Werror`
 build.
 
-## Phase 3 — Multitasking and scheduling
-Kernel threads, context switching, round-robin scheduler driven by the
-timer, synchronization primitives, thread termination, scheduler
-diagnostics. Acceptance: at least two kernel threads interleaving
-under preemption in a scheduling trace test.
+## Phase 3 — Multitasking and scheduling ✅ (current milestone, 2026-12-28)
+Kernel threads (16 max, 16 KiB heap stacks with overflow canary),
+context switching on the interrupt return path, preemptive
+round-robin scheduler driven by the 100 Hz timer (50 ms quantum),
+cooperative yield via software interrupt 0x30, blocking mutex +
+counting semaphore with FIFO wait queues, sleep/wake, thread
+termination with exit codes and join, idle thread, thread-table
+diagnostics (runtime, switch counts, stack high-water). Acceptance
+met: two busy worker threads that never yield interleave in the boot
+trace under timer preemption alone; mutex counter exact under forced
+contention; semaphore producer/consumer and sleep timing verified;
+8/8 Phase 3 self-test checks pass in QEMU (ADR-0004).
 
 ## Phase 4 — User mode and system calls
 Ring-3 processes with separate address spaces, versioned syscall ABI,
