@@ -25,8 +25,10 @@ void irq_register(int irq, zeno_irq_handler_t handler);
 void irq_unmask(int irq);
 void irq_mask(int irq);
 
-/* Called from the assembly IRQ stubs. */
-void irq_dispatch(zeno_interrupt_frame_t *frame);
+/* Called from the assembly IRQ stubs. Returns the stack pointer
+ * to resume (scheduler context switch), or 0 to keep the current
+ * stack. Vector 0x30 is the software yield interrupt. */
+uint64_t irq_dispatch(zeno_interrupt_frame_t *frame);
 
 uint64_t irq_spurious_count(void);
 
