@@ -8,7 +8,7 @@ set -u
 
 ISO="${1:-build/zeno-os.iso}"
 LOG="$(mktemp /tmp/zeno-serial.XXXXXX.log)"
-TIMEOUT_SECONDS=10
+TIMEOUT_SECONDS=25
 
 if [ ! -f "$ISO" ]; then
     echo "FAIL: ISO not found: $ISO (run 'make iso' first)"
@@ -39,7 +39,16 @@ for marker in "ZENO OS Kernel" \
               "[TEST] VMM map/unmap/flags/TLB/split: PASS" \
               "[TEST] Heap alloc/realloc/align/coalesce/invalid-free: PASS" \
               "[TEST] Timer ticks advancing:" \
-              "checks passed" \
+              "[TEST] Phase 2 self-tests: 42/42 checks passed" \
+              "[SCHED] Round-robin scheduler ready" \
+              "[SCHED] worker-A progress=" \
+              "[SCHED] worker-B progress=" \
+              "[TEST] Preemptive round-robin" \
+              "[TEST] Mutex contention" \
+              "counter=1000" \
+              "[TEST] Semaphore producer/consumer" \
+              "[TEST] Thread sleep/wake" \
+              "[TEST] Phase 3 self-tests: 8/8 checks passed" \
               "System initialization successful." \
               "[TIMER] uptime"; do
     if grep -qF "$marker" "$LOG"; then
@@ -51,7 +60,7 @@ for marker in "ZENO OS Kernel" \
 done
 
 if grep -qF "[TEST] FAIL" "$LOG"; then
-    echo "FAIL: a Phase 2 self-test check failed"
+    echo "FAIL: a boot self-test check failed"
     fail=1
 else
     echo "PASS: no self-test failures"
