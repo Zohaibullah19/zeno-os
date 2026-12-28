@@ -111,14 +111,29 @@ static void kvprintf(const char *fmt, va_list ap) {
     }
 }
 
+/* One kprintf call is atomic w.r.t. thread preemption: interrupts
+ * are masked for the duration (single CPU, bounded output), so log
+ * lines from concurrent threads never interleave character-wise. */
+static uint64_t print_lock(void) {
+    uint64_t flags;
+    __asm__ volatile ("pushfq; pop %0; cli" : "=r"(flags) :: "memory");
+    return flags;
+}
+static void print_unlock(uint64_t flags) {
+    __asm__ volatile ("push %0; popfq" :: "r"(flags) : "memory", "cc");
+}
+
 void kprintf(const char *fmt, ...) {
+    uint64_t flags = print_lock();
     va_list ap;
     va_start(ap, fmt);
     kvprintf(fmt, ap);
     va_end(ap);
+    print_unlock(flags);
 }
 
 void kprintf_color(uint32_t rgb, const char *fmt, ...) {
+    uint64_t flags = print_lock();
     uint32_t saved = current_color;
     current_color = rgb;
     va_list ap;
@@ -126,4 +141,5 @@ void kprintf_color(uint32_t rgb, const char *fmt, ...) {
     kvprintf(fmt, ap);
     va_end(ap);
     current_color = saved;
+    print_unlock(flags);
 }
