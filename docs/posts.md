@@ -92,3 +92,41 @@ Follow along — I share each phase as it lands.
 
 #OperatingSystems #KernelDevelopment #SystemsProgramming #x86_64
 #QEMU #CProgramming #SoftwareEngineering #BuildInPublic
+
+---
+
+# ZENO OS — LinkedIn post draft (Phase 3 milestone, 2026-12-28)
+
+> Attach `docs/zeno-os-phase3-demo.mp4`.
+
+---
+
+Phase 3 of my own operating system is complete. 🖥️
+
+**ZENO OS** — a custom x86-64 OS I'm building from scratch in
+freestanding C and assembly — can now run multiple kernel threads
+at the same time:
+
+✅ Preemptive round-robin scheduler: the 100 Hz timer switches
+   threads every 50 ms, on the interrupt return path
+✅ Kernel threads with their own 16 KiB stacks, exit codes and
+   blocking join — plus an idle thread and thread-table diagnostics
+✅ Blocking mutex + counting semaphore with FIFO wait queues,
+   and timer-driven sleep/wake
+✅ Proof in the boot log: two busy workers that never yield still
+   interleave line by line under preemption alone; a mutex counter
+   lands exactly on 1000 under forced contention
+✅ 8/8 Phase 3 self-tests pass, on top of 42/42 memory + timer checks
+
+The boot log still ends with the line I want to see:
+"System initialization successful."
+
+Honest limits: single CPU, no priorities yet, ring-0 threads only.
+Next phase: ring-3 user mode and system calls.
+
+Repository: https://github.com/Zohaibullah19/zeno-os
+
+Follow along — I share each phase as it lands.
+
+#OperatingSystems #KernelDevelopment #SystemsProgramming #x86_64
+#QEMU #CProgramming #SoftwareEngineering #BuildInPublic #ZohaibUllah
