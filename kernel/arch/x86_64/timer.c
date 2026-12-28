@@ -2,6 +2,7 @@
 #include <zeno/irq.h>
 #include <zeno/io.h>
 #include <zeno/printk.h>
+#include <zeno/thread.h>
 
 /*
  * PIT (8253/8254) channel 0 as the kernel tick source, IRQ0.
@@ -17,6 +18,7 @@ static uint32_t frequency_hz;
 
 static void timer_irq_handler(void) {
     ticks++;
+    sched_tick(); /* wake sleepers, expire the running quantum */
 }
 
 void timer_init(uint32_t frequency) {

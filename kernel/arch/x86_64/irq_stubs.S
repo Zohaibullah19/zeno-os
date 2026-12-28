@@ -33,6 +33,15 @@ irq_stub_\irq:
     IRQ_STUB 14
     IRQ_STUB 15
 
+    /* Software yield interrupt (vector 0x30), same frame/return path
+     * as hardware IRQs so cooperative and preemptive switches share
+     * one mechanism. */
+    .global yield_stub
+yield_stub:
+    push $0
+    push $0x30
+    jmp irq_common
+
 irq_common:
     push %rax
     push %rbx
@@ -51,6 +60,10 @@ irq_common:
     push %r15
     mov %rsp, %rdi
     call irq_dispatch
+    test %rax, %rax
+    jz 1f
+    mov %rax, %rsp          /* context switch: resume other thread */
+1:
     pop %r15
     pop %r14
     pop %r13

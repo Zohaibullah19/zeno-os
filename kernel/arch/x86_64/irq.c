@@ -2,6 +2,7 @@
 #include <zeno/io.h>
 #include <zeno/printk.h>
 #include <zeno/string.h>
+#include <zeno/thread.h>
 
 /*
  * 8259 PIC pair + IRQ dispatch.
@@ -89,17 +90,24 @@ static void pic_send_eoi(int irq) {
     outb(PIC1_COMMAND, PIC_EOI);
 }
 
-void irq_dispatch(zeno_interrupt_frame_t *frame) {
+uint64_t irq_dispatch(zeno_interrupt_frame_t *frame) {
+    if (frame->vector == 0x30) {
+        /* Software yield: no PIC line, no EOI. */
+        return sched_maybe_switch((uint64_t)(uintptr_t)frame, true);
+    }
     int irq = (int)frame->vector - ZENO_IRQ_BASE_VECTOR;
     if (irq < 0 || irq >= ZENO_IRQ_COUNT) {
         spurious_count++;
-        return;
+        return 0;
     }
     if (handlers[irq])
         handlers[irq]();
     else
         spurious_count++;
     pic_send_eoi(irq);
+    /* Preemption point: if the timer expired the running thread's
+     * quantum, resume a different thread's stack instead. */
+    return sched_maybe_switch((uint64_t)(uintptr_t)frame, false);
 }
 
 uint64_t irq_spurious_count(void) {

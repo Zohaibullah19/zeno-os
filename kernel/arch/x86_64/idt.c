@@ -26,6 +26,7 @@ static idt_pointer_t idt_ptr;
 extern void *exception_stubs[32];
 /* Assembly stubs for hardware IRQs (vectors 32-47, see irq_stubs.S). */
 extern void *irq_stubs[16];
+extern void yield_stub(void);
 
 static void idt_set(int vector, void *handler) {
     uint64_t addr = (uint64_t)(uintptr_t)handler;
@@ -44,6 +45,7 @@ void idt_init(void) {
         idt_set(i, exception_stubs[i]);
     for (int i = 0; i < 16; i++)
         idt_set(32 + i, irq_stubs[i]);
+    idt_set(0x30, yield_stub); /* scheduler software yield */
     idt_ptr.limit = sizeof(idt) - 1;
     idt_ptr.base = (uint64_t)(uintptr_t)&idt;
     __asm__ volatile ("lidt %0" : : "m"(idt_ptr));
